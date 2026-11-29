@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rapports — BAALI LHOUSSAINE</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+<div class="scanlines"></div>
+
+<!-- Navigation -->
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-logo">
+            <span class="logo-bracket">[</span>
+            <span class="logo-text">BL<span class="logo-cursor">_</span></span>
+            <span class="logo-bracket">]</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="index.html#accueil" class="nav-link"><span class="nav-num">01.</span>Accueil</a></li>
+            <li><a href="index.html#apropos" class="nav-link"><span class="nav-num">02.</span>À Propos</a></li>
+            <li><a href="index.html#projets" class="nav-link"><span class="nav-num">03.</span>Projets</a></li>
+            <li><a href="index.html#cv" class="nav-link"><span class="nav-num">04.</span>CV</a></li>
+            <li><a href="index.html#certificats" class="nav-link"><span class="nav-num">05.</span>Certificats</a></li>
+            <li><a href="articles.html" class="nav-link"><span class="nav-num">06.</span>Articles</a></li>
+            <li><a href="rapports.html" class="nav-link active"><span class="nav-num">07.</span>Rapports</a></li>
+            <li><a href="index.html#contact" class="nav-link"><span class="nav-num">08.</span>Contact</a></li>
+        </ul>
+        <!-- Theme Toggle — add this between </ul> and <div class="hamburger"> -->
+        <button class="theme-toggle" id="themeToggle" title="Basculer thème">
+            <i class="fas fa-sun" id="themeIcon"></i>
+        </button>
+        <div class="hamburger">
+            <span></span><span></span><span></span>
+        </div>
+    </div>
+</nav>
+
+<div class="scroll-bar"><div class="scroll-progress" id="scrollProgress"></div></div>
+
+<!-- ===================== HERO RAPPORTS ===================== -->
+<section class="articles-hero">
+    <div class="container">
+        <div class="terminal-prompt" style="margin-bottom:1.4rem">
+            <span class="prompt-user">root@security</span><span class="prompt-sep">:</span><span class="prompt-path">~/rapports</span><span class="prompt-dollar">$</span>
+            <span class="prompt-cmd">ls -la ./rapports</span><span class="prompt-blink">▋</span>
+        </div>
+        <h1 class="articles-page-title glitch" data-text="RAPPORTS">RAPPORTS</h1>
+        <p class="articles-page-subtitle">Rapports de laboratoires et de projets — consultables et téléchargeables en PDF</p>
+    </div>
+</section>
+
+<!-- ===================== LISTE ===================== -->
+<section class="articles-main section">
+    <div class="container">
+        <div class="articles-grid-full">
+
+            <!-- Rapport 1 — Labo SSH -->
+            <article class="article-card article-card-full">
+                <div class="article-meta">
+                    <span class="article-tag"><i class="fas fa-server"></i> Sécurité Réseau</span>
+                    <span class="article-date"><i class="fas fa-calendar-alt"></i> Novembre 2026</span>
+                </div>
+                <h3 class="article-title">Labo d'attaque et de défense SSH</h3>
+                <p class="article-excerpt">Environnement Kali Linux / Ubuntu Server sous VirtualBox : reconnaissance avec Nmap, attaque par force brute avec Hydra, puis défense en profondeur (authentification par clé ED25519, UFW, Fail2Ban, MaxAuthTries). Le rapport documente aussi une limite découverte lors des tests : Fail2Ban trop lent face à une attaque très rapide, corrigée par MaxAuthTries 1.</p>
+                <div class="article-footer">
+                    <span class="article-status published"><i class="fas fa-check-circle"></i> Publié</span>
+                    <span class="article-read-time"><i class="fas fa-file-pdf"></i> PDF · 15 pages</span>
+                    <div class="report-actions">
+                        <a href="rapports/rapport-labo-ssh.pdf" target="_blank" class="btn btn-primary"><i class="fas fa-eye"></i> Consulter</a>
+                        <a href="rapports/rapport-labo-ssh.pdf" download class="btn btn-secondary"><i class="fas fa-download"></i> Télécharger</a>
+                        <a href="ssh_hardening.html" class="btn btn-secondary"><i class="fas fa-file-alt"></i> Article</a>
+                    </div>
+                </div>
+            </article>
+
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+    <div class="container">
+        <div class="footer-inner">
+            <div class="footer-logo">
+                <span class="logo-bracket">[</span>
+                <span>BAALI LHOUSSAINE</span>
+                <span class="logo-bracket">]</span>
+            </div>
+            <p class="footer-tagline">Master Cryptologie & Sécurité Informatique</p>
+            <div class="footer-socials">
+                <a href="https://linkedin.com/in/baali-lhoussaine" target="_blank"><i class="fab fa-linkedin"></i></a>
+                <a href="https://github.com/BAALI-LHOUSSAINE" target="_blank"><i class="fab fa-github"></i></a>
+                <a href="mailto:baalilhoussaine1@gmail.com"><i class="fas fa-envelope"></i></a>
+            </div>
+            <p class="footer-copy">© 2025 Baali Lhoussaine — All rights reserved</p>
+        </div>
+    </div>
+</footer>
+
+<!-- Notification toast -->
+<!-- Footer -->
+<footer class="footer">
+    <div class="container">
+        <div class="footer-inner">
+            <div class="footer-logo">
+                <span class="logo-bracket">[</span>
+                <span>BAALI LHOUSSAINE</span>
+                <span class="logo-bracket">]</span>
+            </div>
+            <p class="footer-tagline">Master Cryptologie & Sécurité Informatique</p>
+            <div class="footer-socials">
+                <a href="https://linkedin.com/in/baali-lhoussaine" target="_blank"><i class="fab fa-linkedin"></i></a>
+                <a href="https://github.com/BAALI-LHOUSSAINE" target="_blank"><i class="fab fa-github"></i></a>
+                <a href="mailto:baalilhoussaine1@gmail.com"><i class="fas fa-envelope"></i></a>
+            </div>
+            <p class="footer-copy">© 2025 Baali Lhoussaine — All rights reserved</p>
+        </div>
+    </div>
+</footer>
+
+<!-- Notification toast -->
+<script src="script.js"></script>
+</body>
+</html>

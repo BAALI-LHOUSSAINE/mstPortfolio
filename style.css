@@ -1981,3 +1981,48 @@ a { color: inherit; text-decoration: none; }
     transition: var(--transition);
     margin-left: auto;
 }
+
+/* ===== CERTIFICATS ===== */
+.cert-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+}
+.cert-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+}
+.cert-card:hover {
+    border-color: var(--border-active);
+    background: var(--bg-card-hover);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(0, 255, 106, 0.08);
+}
+.cert-img-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 220px;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--border-color);
+}
+.cert-img-wrap img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 4px;
+}
+.cert-info { padding: 1.2rem 1.4rem 1.4rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.cert-info h3 { font-size: 1.05rem; color: var(--text-primary); }
+.cert-issuer, .cert-date { font-size: 0.8rem; color: var(--text-secondary); font-family: 'Share Tech Mono', monospace; }
+.cert-issuer i, .cert-date i { color: var(--green-primary); margin-right: 0.3rem; }
+
+/* ===== RAPPORTS ===== */
+.report-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.report-actions .btn { font-size: 0.85rem; padding: 0.55rem 1.1rem; }
