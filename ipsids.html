@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IDS/IPS avec Suricata sur OPNsense — BAALI LHOUSSAINE</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="article.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+<div class="scanlines"></div>
+
+<!-- Navigation -->
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-logo">
+            <span class="logo-bracket">[</span>
+            <span class="logo-text">BL<span class="logo-cursor">_</span></span>
+            <span class="logo-bracket">]</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="index.html#accueil" class="nav-link"><span class="nav-num">01.</span>Accueil</a></li>
+            <li><a href="index.html#apropos" class="nav-link"><span class="nav-num">02.</span>À Propos</a></li>
+            <li><a href="index.html#projets" class="nav-link"><span class="nav-num">03.</span>Projets</a></li>
+            <li><a href="index.html#cv" class="nav-link"><span class="nav-num">04.</span>CV</a></li>
+            <li><a href="index.html#certificats" class="nav-link"><span class="nav-num">05.</span>Certificats</a></li>
+            <li><a href="articles.html" class="nav-link active"><span class="nav-num">06.</span>Articles</a></li>
+            <li><a href="rapports.html" class="nav-link"><span class="nav-num">07.</span>Rapports</a></li>
+            <li><a href="index.html#contact" class="nav-link"><span class="nav-num">08.</span>Contact</a></li>
+        </ul>
+        <button class="theme-toggle" id="themeToggle" title="Basculer thème">
+            <i class="fas fa-sun" id="themeIcon"></i>
+        </button>
+        <div class="hamburger"><span></span><span></span><span></span></div>
+    </div>
+</nav>
+
+<div class="scroll-bar"><div class="scroll-progress" id="scrollProgress"></div></div>
+
+<!-- Reading progress indicator -->
+<div class="reading-progress-wrap">
+    <div class="reading-progress-bar" id="readingProgress"></div>
+</div>
+
+<!-- ===================== ARTICLE HERO ===================== -->
+<header class="article-hero">
+    <div class="container">
+        <div class="article-breadcrumb">
+            <a href="articles.html"><i class="fas fa-arrow-left"></i> Articles</a>
+            <span class="bc-sep">/</span>
+            <span>Sécurité Réseau</span>
+        </div>
+
+        <div class="article-hero-meta">
+            <span class="acf-tag web"><i class="fas fa-shield-alt"></i> Sécurité Réseau</span>
+            <span class="acf-tag crypto"><i class="fas fa-eye"></i> Suricata</span>
+            <span class="article-hero-date"><i class="fas fa-calendar-alt"></i> Décembre 2026</span>
+            <span class="article-hero-read"><i class="fas fa-clock"></i> ~15 min de lecture</span>
+        </div>
+
+        <h1 class="article-hero-title glitch" data-text="IDS/IPS">
+            IDS/IPS
+        </h1>
+        <h2 class="article-hero-subtitle">Suricata sur un routeur OPNsense</h2>
+
+        <p class="article-hero-desc">
+            Segmentation réseau LAN/DMZ avec OPNsense, détection de scans Nmap et de force brute SSH avec Suricata
+            en mode IDS, puis blocage actif en mode IPS (Netmap), avec une démarche d'isolation des variables
+            pour prouver l'origine exacte du blocage.
+        </p>
+
+        <div class="article-hero-topics">
+            <span class="acf-topic">OPNsense</span>
+            <span class="acf-topic">Suricata</span>
+            <span class="acf-topic">IDS / IPS</span>
+            <span class="acf-topic">Netmap</span>
+            <span class="acf-topic">Nmap</span>
+            <span class="acf-topic">Hydra</span>
+            <span class="acf-topic">Segmentation LAN/DMZ</span>
+        </div>
+
+        <div class="article-author-bar">
+            <div class="author-avatar">BL</div>
+            <div>
+                <p class="author-name">Baali Lhoussaine</p>
+                <p class="author-role">Master Cryptologie & Sécurité Informatique — FST Al Hoceima</p>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ===================== TABLE OF CONTENTS ===================== -->
+<div class="toc-sticky" id="toc">
+    <div class="container">
+        <div class="toc-inner">
+            <span class="toc-label">// SOMMAIRE</span>
+            <nav class="toc-nav">
+                <a href="#intro" class="toc-link active">Introduction</a>
+                <a href="#architecture" class="toc-link">Architecture</a>
+                <a href="#environnement" class="toc-link">Environnement</a>
+                <a href="#suricata" class="toc-link">Configuration Suricata</a>
+                <a href="#ids" class="toc-link">Tests en mode IDS</a>
+                <a href="#ips" class="toc-link">Passage en IPS</a>
+                <a href="#limites" class="toc-link">Synthèse & limites</a>
+                <a href="#conclusion" class="toc-link">Conclusion</a>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== ARTICLE BODY ===================== -->
+<main class="article-body">
+    <div class="container">
+        <div class="article-layout">
+
+            <!-- MAIN CONTENT -->
+            <article class="article-content">
+
+                <!-- INTRO -->
+                <section id="intro" class="article-section">
+                    <div class="section-label">// 01 — INTRODUCTION</div>
+                    <h2>Contexte et objectifs</h2>
+
+                    <p>
+                        Ce projet s'inscrit dans mon parcours en Master Cryptologie et Sécurité Informatique. Il complète mes travaux
+                        précédents sur l'analyse réseau (Wireshark, Scapy, sockets) en y ajoutant une dimension <strong>défensive</strong> :
+                        la détection d'intrusion sur un pare-feu/routeur open source.
+                    </p>
+
+                    <ul class="article-list">
+                        <li>Construire une architecture segmentée avec un pare-feu <strong>OPNsense</strong> entre trois zones : WAN, LAN et DMZ</li>
+                        <li>Déployer une cible (serveur SSH + Apache) dans la DMZ</li>
+                        <li>Configurer <strong>Suricata</strong> en mode IDS (détection seule), puis en mode IPS (blocage actif)</li>
+                        <li>Simuler des attaques depuis Kali Linux : scans Nmap et force brute SSH avec Hydra</li>
+                        <li>Analyser les alertes et en tirer des conclusions sur l'efficacité et les limites de la détection par signatures</li>
+                    </ul>
+
+                    <div class="info-box">
+                        <div class="info-box-icon"><i class="fas fa-lightbulb"></i></div>
+                        <div>
+                            <p class="info-box-title">Rapport complet</p>
+                            <p>Toutes les captures d'écran et le détail des tests sont dans le rapport PDF : <a href="rapports/rapport-ids-ips-opnsense.pdf" target="_blank">consulter le rapport (22 pages)</a>.</p>
+                        </div>
+                    </div>
+
+                    <div class="warn-box">
+                        <div class="warn-box-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                        <div>
+                            <p class="warn-box-title">Environnement contrôlé</p>
+                            <p>Toutes les attaques ont été réalisées sur des machines virtuelles personnelles, dans un réseau isolé. Ne testez ces techniques que sur des systèmes dont vous êtes propriétaire ou pour lesquels vous avez une autorisation explicite.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ARCHITECTURE -->
+                <section id="architecture" class="article-section">
+                    <div class="section-label">// 02 — ARCHITECTURE</div>
+                    <h2>Architecture du laboratoire</h2>
+
+                    <p>
+                        Le laboratoire repose sur trois machines virtuelles VirtualBox. Les réseaux LAN et DMZ sont des
+                        <strong>réseaux internes</strong> VirtualBox, isolés de l'hôte : toute communication entre Kali et Ubuntu Server
+                        doit obligatoirement transiter par OPNsense, ce qui permet au pare-feu et à l'IDS de voir l'ensemble du trafic inter-zones.
+                    </p>
+
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-lang"><i class="fas fa-terminal"></i> Schéma logique — topologie</span>
+                            <button class="code-copy" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copier</button>
+                        </div>
+                        <pre><code>Internet -- [WAN] OPNsense [LAN] -- Kali Linux (attaquant)
+                      [DMZ] -- Ubuntu Server (cible : SSH + Apache)</code></pre>
+                    </div>
+                    <div class="compare-table">
+                        <table>
+                            <thead><tr><th>Machine</th><th>Rôle</th><th>Réseau</th><th>Adresse IP</th><th>Ressources</th></tr></thead>
+                            <tbody>
+                                <tr><td>OPNsense 26.7</td><td>Pare-feu / routeur / IDS</td><td>WAN (NAT), LAN, OPT1/DMZ</td><td>192.168.1.1 (LAN) · 192.168.2.1 (DMZ)</td><td>2 Go RAM · 2 vCPU</td></tr>
+                                <tr><td>Kali Linux</td><td>Attaquant</td><td>lan</td><td>192.168.1.183 (DHCP)</td><td>~2 Go RAM · 2 vCPU</td></tr>
+                                <tr><td>Ubuntu Server</td><td>Cible (SSH + Apache)</td><td>dmz</td><td>192.168.2.10 (statique)</td><td>~1 Go RAM · 1 vCPU</td></tr>
+                                </tbody>
+                        </table>
+                    </div>
+
+                    <p>
+                        Contrainte matérielle : un laptop Intel Core i5-8265U avec 8 Go de RAM, ce qui limite le nombre de machines virtuelles
+                        et leurs ressources.
+                    </p>
+                </section>
+
+                <!-- ENVIRONNEMENT -->
+                <section id="environnement" class="article-section">
+                    <div class="section-label">// 03 — ENVIRONNEMENT</div>
+                    <h2>Mise en place de l'environnement</h2>
+
+                    <h3>Installation d'OPNsense</h3>
+                    <p>
+                        OPNsense 26.7 (amd64) est installé sur une VM de type BSD/FreeBSD 64-bit (disque UFS de 20 Go) avec trois cartes réseau :
+                    </p>
+                    <ul class="article-list">
+                        <li><strong>Adapter 1 (WAN)</strong> : NAT</li>
+                        <li><strong>Adapter 2 (LAN)</strong> : réseau interne « lan », mode promiscuité « Allow All »</li>
+                        <li><strong>Adapter 3 (DMZ/OPT1)</strong> : réseau interne « dmz », mode promiscuité « Allow All »</li>
+                    </ul>
+                    <div class="info-box">
+                        <div class="info-box-icon"><i class="fas fa-lightbulb"></i></div>
+                        <div>
+                            <p class="info-box-title">Pourquoi la promiscuité ?</p>
+                            <p>Sans le mode promiscuité, les cartes réseau virtuelles ignorent les paquets qui ne leur sont pas directement adressés, ce qui empêcherait Suricata d'analyser l'ensemble du trafic.</p>
+                        </div>
+                    </div>
+
+                    <p>
+                        Après l'installation, les interfaces sont réassignées via la console (<code>Assign interfaces</code>) :
+                        <code>em0</code> → WAN, <code>em1</code> → LAN, <code>em2</code> → OPT1 (DMZ), cette dernière en <code>192.168.2.1/24</code>
+                        sans serveur DHCP.
+                    </p>
+
+                    <h3>Configuration d'Ubuntu Server (DMZ)</h3>
+                    <p>La cible reçoit une adresse statique via Netplan :</p>
+
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-lang"><i class="fas fa-file-code"></i> YAML — Netplan</span>
+                            <button class="code-copy" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copier</button>
+                        </div>
+                        <pre><code>network:
+  ethernets:
+    enp0s3:
+      dhcp4: false
+      addresses:
+        - 192.168.2.10/24
+      routes:
+        - to: default
+          via: 192.168.2.1
+      nameservers:
+        addresses: [1.1.1.1, 8.8.8.8]
+      dhcp6: false
+  version: 2</code></pre>
+                    </div>
+
+                    <p>
+                        Pour installer <code>openssh-server</code> et <code>apache2</code>, une règle de pare-feu <strong>temporaire</strong>
+                        (Pass / any / OPT1 net → any) a été ajoutée sur OPT1, puis supprimée immédiatement après pour restaurer l'isolement de la DMZ.
+                    </p>
+
+                    <h3>Connectivité testée</h3>
+                    <ul class="article-list checklist">
+                        <li>Kali → 192.168.1.1 (passerelle LAN) : OK</li>
+                        <li>Kali → 192.168.2.1 (interface DMZ d'OPNsense) : OK</li>
+                        <li>Kali → 192.168.2.10 (Ubuntu Server) : OK, avec <code>ttl=63</code>, ce qui confirme le passage par un routeur intermédiaire</li>
+                    </ul>
+                </section>
+
+                <!-- SURICATA -->
+                <section id="suricata" class="article-section">
+                    <div class="section-label">// 04 — SURICATA</div>
+                    <h2>Configuration de Suricata</h2>
+
+                    <p>Suricata est intégré nativement à OPNsense (<em>Services › Intrusion Detection</em>). Configuration retenue au départ :</p>
+                    <ul class="article-list">
+                        <li><strong>Mode de capture</strong> : PCAP live mode (IDS), détection uniquement, sans blocage</li>
+                        <li><strong>Mode promiscuité</strong> : activé</li>
+                        <li><strong>Interface surveillée</strong> : LAN (le trafic de l'attaquant y transite avant la DMZ)</li>
+                        <li><strong>Jeu de règles</strong> : ET open / <code>emerging-scan.rules</code> (367 règles)</li>
+                    </ul>
+
+                    <h3>Point critique : les réseaux de confiance (Home Networks)</h3>
+                    <p>
+                        Par défaut, Suricata considère toutes les plages privées (192.168.0.0/16, 10.0.0.0/8…) comme faisant partie du réseau de confiance
+                        <code>$HOME_NET</code>. Or beaucoup de règles de détection de scans ne se déclenchent que si la source est <code>$EXTERNAL_NET</code>.
+                        Avec la configuration par défaut, les scans de Kali (192.168.1.183) n'ont déclenché <strong>aucune alerte</strong>.
+                    </p>
+                    <div class="info-box">
+                        <div class="info-box-icon"><i class="fas fa-lightbulb"></i></div>
+                        <div>
+                            <p class="info-box-title">Correction appliquée</p>
+                            <p>Le paramètre « Home networks » a été restreint à <code>192.168.2.0/24</code> (la DMZ uniquement). Suricata considère alors le trafic venant du LAN comme externe, et les alertes ont commencé à être générées.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- IDS -->
+                <section id="ids" class="article-section">
+                    <div class="section-label">// 05 — MODE IDS</div>
+                    <h2>Tests en mode IDS</h2>
+
+                    <h3>Scan de reconnaissance Nmap</h3>
+                    <p>Trois scans ont été lancés depuis Kali vers <code>192.168.2.10</code> :</p>
+
+                    <div class="compare-table">
+                        <table>
+                            <thead><tr><th>Commande</th><th>Résultat réseau</th><th>Détection Suricata</th></tr></thead>
+                            <tbody>
+                                <tr><td><code>nmap -sS -p 1-1000</code></td><td>Ports 22 (ssh) et 80 (http) ouverts</td><td>Aucune alerte</td></tr>
+                                <tr><td><code>nmap -sA</code></td><td>Tous les ports « filtered »</td><td><strong>Alerte</strong> ET SCAN NMAP -sA (1), SID 2000538</td></tr>
+                                <tr><td><code>nmap -sX</code> (Xmas)</td><td>Tous les ports « open|filtered »</td><td>Aucune alerte spécifique</td></tr>
+                                </tbody>
+                        </table>
+                    </div>
+
+                    <p>
+                        Le scan <code>-sS</code> traverse le pare-feu stateful normalement : c'est un début de connexion TCP légitime. En revanche,
+                        <code>-sA</code> et <code>-sX</code> envoient des paquets aux flags anormaux (ACK seul, ou FIN/PSH/URG sans connexion établie) :
+                        OPNsense les rejette car ils ne correspondent à aucune connexion suivie dans sa table d'états, <em>indépendamment de Suricata</em>,
+                        qui n'est qu'en écoute en mode IDS.
+                    </p>
+
+                    <h3>Force brute SSH avec Hydra</h3>
+                    <p><strong>Essai 1 : attaque rapide et agressive</strong></p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-lang"><i class="fas fa-terminal"></i> bash — Kali</span>
+                            <button class="code-copy" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copier</button>
+                        </div>
+                        <pre><code>hydra -l sumato -P rockyou.txt -t 4 ssh://192.168.2.10 -f</code></pre>
+                    </div>
+
+                    <p>
+                        Cette attaque (4 connexions simultanées) a été interrompue côté serveur par la limite <code>MaxStartups</code> de sshd, mais elle a
+                        quand même généré des alertes Suricata :
+                    </p>
+                    <ul class="article-list">
+                        <li><code>ET SCAN LibSSH Based Frequent SSH Connections Likely BruteForce Attack</code> (SID 2006546), déclenchée deux fois</li>
+                        <li><code>ET SCAN Potential SSH Scan</code> (SID 2001219)</li>
+                    </ul>
+
+                    <p><strong>Essai 2 : attaque lente et discrète (« low and slow »)</strong></p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-lang"><i class="fas fa-terminal"></i> bash — Kali</span>
+                            <button class="code-copy" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copier</button>
+                        </div>
+                        <pre><code>hydra -l sumato -P petite-wordlist.txt -t 1 -W 3 ssh://192.168.2.10 -f</code></pre>
+                    </div>
+
+                    <p>
+                        Une seule connexion à la fois, avec 3 secondes entre les tentatives : le mot de passe (volontairement faible, inséré dans la wordlist)
+                        a été trouvé <strong>sans aucune alerte Suricata</strong>.
+                    </p>
+                </section>
+
+                <!-- IPS -->
+                <section id="ips" class="article-section">
+                    <div class="section-label">// 06 — MODE IPS</div>
+                    <h2>Passage en mode IPS (prévention active)</h2>
+
+                    <p>
+                        En mode IPS, Suricata se place <em>inline</em>, dans le chemin du trafic, et peut bloquer un paquet qui correspond à une règle
+                        configurée en <strong>Drop</strong> au lieu de générer une simple alerte.
+                    </p>
+
+                    <h3>Activation du mode inline (Netmap)</h3>
+                    <p>
+                        Dans <em>Services › Intrusion Detection › Administration › Settings</em>, le paramètre <strong>Capture mode</strong> passe de
+                        « PCAP live mode (IDS) » à « <strong>Netmap (IPS)</strong> ». Les cartes Intel PRO/1000 (<code>em</code>) ont un bon support natif de
+                        Netmap sous FreeBSD : le changement s'applique sans erreur, sans modification matérielle des VM.
+                    </p>
+
+                    <h3>Règles passées en Drop</h3>
+                    <p>
+                        Pour limiter les faux positifs et ne pas couper l'accès au labo, seules deux règles déjà validées en mode IDS sont passées en blocage :
+                    </p>
+                    <ul class="article-list">
+                        <li><strong>SID 2000538</strong> : ET SCAN NMAP -sA (1)</li>
+                        <li><strong>SID 2006546</strong> : ET SCAN LibSSH Based Frequent SSH Connections Likely BruteForce Attack</li>
+                    </ul>
+
+                    <h3>Test du scan Nmap en mode IPS</h3>
+                    <p>
+                        Le scan <code>nmap -sA</code> relancé donne le même résultat réseau qu'en IDS (tous les ports « filtered »), car le pare-feu stateful
+                        bloquait déjà ces paquets. Ce test seul ne prouve donc rien sur l'IPS. La preuve vient de l'onglet <strong>Alerts</strong> :
+                        la règle 2000538 passe de l'action <code>allowed</code> à <code>blocked</code> (51 occurrences), ce qui confirme que Suricata
+                        intercepte désormais lui-même ces paquets.
+                    </p>
+
+                    <h3>Test de la force brute SSH en mode IPS : un résultat ambigu</h3>
+                    <p>
+                        Hydra échoue (<code>0 valid password found</code>) une fois la configuration appliquée, mais l'erreur retournée
+                        (<code>all children were disabled due too many connection errors</code>) est la même que celle produite par la limite native
+                        <code>MaxStartups</code> de sshd. Impossible d'affirmer que c'est Suricata, et non sshd, qui a arrêté l'attaque.
+                    </p>
+
+                    <h3>Analyse de la règle</h3>
+                    <p>Pour lever le doute, le texte brut de la signature a été consulté directement sur OPNsense (console, option Shell) :</p>
+
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-lang"><i class="fas fa-shield-alt"></i> Suricata — règle 2006546</span>
+                            <button class="code-copy" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copier</button>
+                        </div>
+                        <pre><code>drop ssh $EXTERNAL_NET any -&gt; $HOME_NET 22
+(msg:"ET SCAN LibSSH Based Frequent SSH Connections Likely BruteForce Attack";
+ flow:established,to_server;
+ content:"SSH-"; content:"libssh"; within:20;
+ threshold: type both, count 5, seconds 30, track by_src;
+ classtype:attempted-admin; sid:2006546; rev:9;)</code></pre>
+                    </div>
+
+                    <p>
+                        La règle exige <strong>5 connexions SSH complètes</strong> (<code>flow:established</code>, avec échange de la bannière SSH et de la
+                        signature libssh) en 30 secondes depuis la même source. Si sshd coupe les connexions avant la fin de cet échange, Suricata n'a jamais
+                        le contenu nécessaire pour les compter : le seuil n'est jamais atteint, quelle que soit la cadence de l'attaquant.
+                    </p>
+
+                    <h3>Isolation de la variable</h3>
+                    <p>Pour obtenir une preuve non ambiguë, <code>MaxStartups</code> a été temporairement desserré sur Ubuntu Server, le temps du test :</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-lang"><i class="fas fa-file-code"></i> bash — /etc/ssh/sshd_config</span>
+                            <button class="code-copy" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copier</button>
+                        </div>
+                        <pre><code>MaxStartups 30:50:100</code></pre>
+                    </div>
+
+                    <p>
+                        sshd ne coupe plus les connexions prématurément, ce qui laisse à Suricata le temps d'observer 5 connexions SSH complètes en moins de
+                        30 secondes. L'attaque échoue de nouveau (<code>0 valid password found</code>), mais cette fois la cause est certaine : la règle 2006546
+                        apparaît dans les alertes avec l'action <code>blocked</code>, à 51 reprises.
+                    </p>
+                </section>
+
+                <!-- LIMITES -->
+                <section id="limites" class="article-section">
+                    <div class="section-label">// 07 — SYNTHÈSE & LIMITES</div>
+                    <h2>Synthèse comparative et limites observées</h2>
+
+                    <div class="compare-table">
+                        <table>
+                            <thead><tr><th>Configuration</th><th>Scénario</th><th>Résultat</th></tr></thead>
+                            <tbody>
+                                <tr><td>IDS seul (règle en Alert)</td><td>Force brute SSH rapide (<code>-t 4</code>)</td><td>Attaque détectée (alerte), non bloquée par Suricata</td></tr>
+                                <tr><td>IPS (2006546 en Drop), MaxStartups par défaut</td><td>Force brute SSH rapide</td><td>Attaque échoue, cause ambiguë (sshd ou Suricata ?)</td></tr>
+                                <tr><td>IPS (2006546 en Drop), MaxStartups desserré</td><td>Force brute SSH rapide</td><td>Attaque échoue, blocage confirmé par Suricata (51 alertes blocked)</td></tr>
+                                <tr><td>IPS (2000538 en Drop)</td><td>Scan <code>nmap -sA</code></td><td>Paquets bloqués, confirmé par Suricata (51 alertes blocked), en plus du pare-feu stateful</td></tr>
+                                </tbody>
+                        </table>
+                    </div>
+
+                    <p>
+                        Le projet met en évidence une limite connue des IDS à signatures et à seuils de fréquence : une attaque par force brute menée
+                        <strong>lentement</strong> peut passer totalement inaperçue, alors qu'une attaque rapide et agressive se fait repérer immédiatement.
+                        Un attaquant patient peut adapter sa cadence pour rester sous le seuil.
+                    </p>
+
+                    <h3>Enseignements pour une défense en profondeur</h3>
+                    <ul class="article-list checklist">
+                        <li>Compléter Suricata avec <strong>Fail2Ban</strong> (blocage après N échecs, quelle que soit la cadence), l'authentification par clé et la limitation du débit de connexions au niveau du pare-feu</li>
+                        <li>Un mot de passe faible reste cassable avec une wordlist ciblée, même sans alerte : la détection ne remplace pas une politique de mots de passe robuste</li>
+                        <li>Le réglage de <strong>Home Networks</strong> est déterminant : une mauvaise configuration peut rendre l'IDS aveugle à des attaques réelles, sans aucune erreur visible dans les logs</li>
+                    </ul>
+                </section>
+
+                <!-- CONCLUSION -->
+                <section id="conclusion" class="article-section">
+                    <div class="section-label">// 08 — CONCLUSION</div>
+                    <h2>Conclusion & Perspectives</h2>
+
+                    <p>
+                        Ce laboratoire met en pratique une architecture segmentée (LAN/DMZ) avec un pare-feu open source et Suricata, utilisé successivement
+                        en détection (IDS) puis en prévention active (IPS). Il valide la détection de scénarios classiques (scan Nmap, force brute SSH rapide),
+                        révèle une limite concrète face à une attaque lente, et démontre, grâce à l'isolation des variables, que Suricata bloque bien un scan
+                        Nmap et une force brute SSH lorsque les règles sont en Drop.
+                    </p>
+
+                    <div class="takeaways">
+                        <h3>Points clés à retenir</h3>
+                        <ul class="article-list checklist">
+                            <li>Home Networks mal réglé = IDS aveugle aux attaques venant du LAN</li>
+                            <li>Un pare-feu stateful bloque déjà les scans aux flags anormaux (<code>-sA</code>, <code>-sX</code>), indépendamment de l'IDS</li>
+                            <li>Un échec d'attaque n'est pas une preuve : il faut isoler la variable pour attribuer le blocage au bon composant</li>
+                            <li>Les règles à seuil de fréquence ne détectent pas les attaques « low and slow »</li>
+                            <li>Une règle <code>flow:established</code> n'a rien à compter si le service coupe les connexions avant l'échange de protocole</li>
+                        </ul>
+                    </div>
+
+                    <h3>Pour aller plus loin</h3>
+                    <div class="next-steps">
+                        <div class="ns-card">
+                            <i class="fas fa-shield-alt"></i>
+                            <h4>IPS élargi</h4>
+                            <p>Étendre le mode IPS à un jeu de règles plus large, avec une validation progressive pour limiter les faux positifs.</p>
+                        </div>
+                        <div class="ns-card">
+                            <i class="fas fa-sliders-h"></i>
+                            <h4>Règles à seuil fin</h4>
+                            <p>Ajouter des règles personnalisées (threshold tuning) pour repérer les attaques lentes, y compris en mode IPS.</p>
+                        </div>
+                        <div class="ns-card">
+                            <i class="fas fa-ban"></i>
+                            <h4>Fail2Ban et supervision DMZ</h4>
+                            <p>Compléter avec Fail2Ban sur le serveur SSH, surveiller aussi l'interface DMZ, et remettre <code>MaxStartups</code> à une valeur de production.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SHARE / NAV -->
+                <div class="article-nav-bottom">
+                    <a href="articles.html" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Retour aux articles
+                    </a>
+                    <div class="share-buttons">
+                        <span class="share-label">Partager :</span>
+                        <a href="https://linkedin.com/in/baali-lhoussaine" target="_blank" class="share-btn linkedin">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                        <a href="https://github.com/BAALI-LHOUSSAINE" target="_blank" class="share-btn github">
+                            <i class="fab fa-github"></i>
+                        </a>
+                    </div>
+                </div>
+
+            </article>
+
+            <!-- SIDEBAR -->
+            <aside class="article-sidebar">
+                <div class="sidebar-card">
+                    <div class="sidebar-card-title">// AUTEUR</div>
+                    <div class="sidebar-author">
+                        <div class="sa-avatar">BL</div>
+                        <div class="sa-name">Baali Lhoussaine</div>
+                        <div class="sa-role">Master Cryptologie & Sécurité Informatique</div>
+                        <div class="sa-links">
+                            <a href="https://github.com/BAALI-LHOUSSAINE" target="_blank"><i class="fab fa-github"></i></a>
+                            <a href="https://linkedin.com/in/baali-lhoussaine" target="_blank"><i class="fab fa-linkedin"></i></a>
+                            <a href="mailto:baalilhoussaine1@gmail.com"><i class="fas fa-envelope"></i></a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-card">
+                    <div class="sidebar-card-title">// TECHNOLOGIES</div>
+                    <div class="sidebar-tech-list">
+                        <span class="tech">OPNsense 26.7</span>
+                        <span class="tech">Suricata</span>
+                        <span class="tech">ET Open</span>
+                        <span class="tech">Netmap</span>
+                        <span class="tech">Nmap</span>
+                        <span class="tech">Hydra</span>
+                        <span class="tech">Kali Linux</span>
+                        <span class="tech">Ubuntu Server</span>
+                        <span class="tech">VirtualBox</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-card">
+                    <div class="sidebar-card-title">// NIVEAU</div>
+                    <div class="level-bar-wrap">
+                        <div class="level-label">Prérequis Réseau</div>
+                        <div class="level-bar"><div class="level-fill" style="width:60%"></div></div>
+                        <div class="level-label">Prérequis Linux</div>
+                        <div class="level-bar"><div class="level-fill" style="width:50%"></div></div>
+                        <div class="level-label">Difficulté globale</div>
+                        <div class="level-bar"><div class="level-fill" style="width:60%"></div></div>
+                    </div>
+                    <div class="level-badge">Intermédiaire</div>
+                </div>
+
+                <div class="sidebar-card">
+                    <div class="sidebar-card-title">// RAPPORT</div>
+                    <ul class="sidebar-sources">
+                        <li><a href="rapports/rapport-ids-ips-opnsense.pdf" target="_blank"><i class="fas fa-file-pdf"></i> Rapport complet (PDF)</a></li>
+                    </ul>
+                </div>
+
+                <div class="sidebar-card">
+                    <div class="sidebar-card-title">// SOURCES</div>
+                    <ul class="sidebar-sources">
+                        <li><a href="https://suricata.io" target="_blank"><i class="fas fa-external-link-alt"></i> Suricata</a></li>
+                        <li><a href="https://opnsense.org" target="_blank"><i class="fas fa-external-link-alt"></i> OPNsense</a></li>
+                        <li><a href="https://nmap.org" target="_blank"><i class="fas fa-external-link-alt"></i> Nmap</a></li>
+                        <li><a href="https://github.com/vanhauser-thc/thc-hydra" target="_blank"><i class="fas fa-external-link-alt"></i> THC-Hydra</a></li>
+                    </ul>
+                </div>
+            </aside>
+
+        </div><!-- /article-layout -->
+    </div>
+</main>
+
+<!-- Footer -->
+<footer class="footer">
+    <div class="container">
+        <div class="footer-inner">
+            <div class="footer-logo">
+                <span class="logo-bracket">[</span><span>BAALI LHOUSSAINE</span><span class="logo-bracket">]</span>
+            </div>
+            <p class="footer-tagline">Master Cryptologie & Sécurité Informatique</p>
+            <div class="footer-socials">
+                <a href="https://linkedin.com/in/baali-lhoussaine" target="_blank"><i class="fab fa-linkedin"></i></a>
+                <a href="https://github.com/BAALI-LHOUSSAINE" target="_blank"><i class="fab fa-github"></i></a>
+                <a href="mailto:baalilhoussaine1@gmail.com"><i class="fas fa-envelope"></i></a>
+            </div>
+            <p class="footer-copy">© 2025 Baali Lhoussaine — All rights reserved</p>
+        </div>
+    </div>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Matrix canvas
+    (function () {
+        const canvas = document.getElementById('matrix-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        resize(); window.addEventListener('resize', resize);
+        const chars = '0123456789ABCDEF<>{}[]|+=/*%ΩΨΦΣΠαβγ';
+        const fs = 13; let cols = Math.floor(canvas.width / fs);
+        let drops = Array(cols).fill(1);
+        function draw() {
+            ctx.fillStyle = 'rgba(2,12,7,0.05)'; ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.font = fs+'px Share Tech Mono,monospace';
+            for (let i=0;i<drops.length;i++) {
+                ctx.fillStyle = Math.random()>0.97?'#00e5ff':'#00ff6a';
+                ctx.fillText(chars[Math.floor(Math.random()*chars.length)],i*fs,drops[i]*fs);
+                if(drops[i]*fs>canvas.height&&Math.random()>0.975)drops[i]=0; drops[i]++;
+            }
+        }
+        setInterval(draw, 55);
+        window.addEventListener('resize',()=>{cols=Math.floor(canvas.width/fs);drops=Array(cols).fill(1);});
+    })();
+
+    // Scroll progress
+    const sp = document.getElementById('scrollProgress');
+    const rp = document.getElementById('readingProgress');
+    window.addEventListener('scroll', () => {
+        const t = window.pageYOffset, d = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = (t/d*100)+'%';
+        if(sp) sp.style.width = pct;
+        if(rp) rp.style.width = pct;
+    });
+
+    // Mobile nav
+    const ham = document.querySelector('.hamburger');
+    const nav = document.querySelector('.nav-menu');
+    if(ham&&nav) ham.addEventListener('click',()=>{ham.classList.toggle('active');nav.classList.toggle('active');});
+
+    // Theme
+    const tt = document.getElementById('themeToggle');
+    const ti = document.getElementById('themeIcon');
+    const saved = localStorage.getItem('theme')||'dark';
+    applyTheme(saved);
+    if(tt) tt.addEventListener('click',()=>{
+        const cur = document.documentElement.getAttribute('data-theme')||'dark';
+        const next = cur==='dark'?'light':'dark';
+        applyTheme(next); localStorage.setItem('theme',next);
+    });
+    function applyTheme(t) {
+        document.documentElement.setAttribute('data-theme',t);
+        if(ti) ti.className = t==='dark'?'fas fa-sun':'fas fa-moon';
+    }
+
+    // Active TOC on scroll
+    const sections = document.querySelectorAll('.article-section');
+    const tocLinks = document.querySelectorAll('.toc-link');
+    window.addEventListener('scroll', () => {
+        let cur = '';
+        sections.forEach(s => { if(window.scrollY >= s.offsetTop - 120) cur = s.id; });
+        tocLinks.forEach(l => {
+            l.classList.remove('active');
+            if(l.getAttribute('href')==='#'+cur) l.classList.add('active');
+        });
+    });
+
+    // Fade in
+    const obs = new IntersectionObserver(e=>e.forEach(en=>{if(en.isIntersecting)en.target.classList.add('fade-in-up');}),{threshold:0.06});
+    document.querySelectorAll('.article-section,.flag-card,.ns-card,.is-step').forEach(el=>obs.observe(el));
+});
+
+function copyCode(btn) {
+    const pre = btn.closest('.code-block').querySelector('pre');
+    navigator.clipboard.writeText(pre.innerText).then(()=>{
+        btn.innerHTML='<i class="fas fa-check"></i> Copié !';
+        btn.style.color='var(--green-primary)';
+        setTimeout(()=>{btn.innerHTML='<i class="fas fa-copy"></i> Copier';btn.style.color='';},2000);
+    });
+}
+</script>
+</body>
+</html>
